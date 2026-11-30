@@ -16,11 +16,11 @@ RetroArch 1.22.2 with free libretro cores, packaged as a Gizlet app for the R36S
 
 `gizlet run io.gizlet.retroarch [--games DIR]` runs `bin/launch.sh` as root. It mounts `runtime.sqfs` as the root of a private mount and PID namespace, makes the display, controls, sound, `/home`, `/media` and `/mnt` (read-only) and the app's save folder (as `/save`) visible, and starts RetroArch as `nobody` with the device groups it needs. Root only hands the save folder to `nobody`; [`config/start`](config/start) creates the files in it after privileges are dropped. Mounts propagate into the namespace, so a TF2 card inserted while RetroArch runs appears in it.
 
-Stopping the app (holding FN, or Select and Start) sends SIGTERM to RetroArch. `unshare` ignores it while waiting, so the launch script forwards it to the session, and kills `unshare`, which kills the session, if RetroArch is still running three seconds later.
+Stopping the app (pressing FN) sends SIGTERM to RetroArch. `unshare` ignores it while waiting, so the launch script forwards it to the session, and kills `unshare`, which kills the session, if RetroArch is still running three seconds later.
 
 The file browser starts in `DIR`, which Emulation Center passes; without it, in the TF2 card where it is mounted ([`app/find-games`](app/find-games): a mounted filesystem on an MMC disk other than the one holding the root filesystem, preferring `/media/tf2`), else in `/home`. Saves, states, BIOS files (`system/`) and settings live in the save folder, `/opt/gizlet/saves/io.gizlet.retroarch`, so the card is only read.
 
-Controls come from [`config/autoconfig/r36s_Gamepad.cfg`](config/autoconfig/r36s_Gamepad.cfg). Select is the hotkey: with X it opens the menu, with Start it quits, with L or R it loads or saves a state, with R2 it fast-forwards. Holding FN, or Select and Start for two seconds, is Gizlet OS's way back to the launcher.
+Controls come from [`config/autoconfig/r36s_Gamepad.cfg`](config/autoconfig/r36s_Gamepad.cfg). Select is the hotkey: with X it opens the menu, with L or R it loads or saves a state, with R2 it fast-forwards. Press FN to return to the Gizlet launcher.
 
 ## Build and test
 
