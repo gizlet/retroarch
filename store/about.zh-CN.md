@@ -13,6 +13,6 @@ RetroArch 1.22.2，附带自由的 libretro 核心，为 R36S 等 Gizlet 掌机�
 
 RetroArch 的联网功能已关闭。存档、即时存档和设置保存在应用自己的存档文件夹中，你的存储卡只会被读取。
 
-**按键。** 按住 Select 使用热键：Select + X 打开菜单，Select + Start 退出（按两次），Select + L 读取、Select + R 保存即时存档，Select + R2 快进。按住 FN，或同时按住 Select 和 Start 两秒，返回 Gizlet 启动器。
+**按键。** 按住 Select 使用热键：Select + X 打开菜单，Select + L 读取、Select + R 保存即时存档，Select + R2 快进。按 FN 返回 Gizlet 启动器。
 
 RetroArch 是自由软件，采用 GNU GPL 第 3 版或更新版本授权。每个版本都附带完整的对应源代码。

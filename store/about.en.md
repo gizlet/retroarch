@@ -13,6 +13,6 @@ The package contains no games, BIOS files or game artwork. Open the games you al
 
 RetroArch runs with its online features turned off. Saves, save states and settings stay in the app's own save folder, so your card is only read.
 
-**Controls.** Hold Select for hotkeys: Select + X opens the menu, Select + Start quits (press twice), Select + L loads and Select + R saves a state, Select + R2 fast-forwards. Holding FN, or Select and Start for two seconds, returns to the Gizlet launcher.
+**Controls.** Hold Select for hotkeys: Select + X opens the menu, Select + L loads and Select + R saves a state, Select + R2 fast-forwards. Press FN to return to the Gizlet launcher.
 
 RetroArch is free software under the GNU GPL, version 3 or later. Each release attaches its complete corresponding source.

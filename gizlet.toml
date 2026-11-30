@@ -1,6 +1,6 @@
 id = "io.gizlet.retroarch"
 name = "RetroArch"
-version = "1.22.2.1"
+version = "1.22.2.2"
 category = "app"
 description = "RetroArch 1.22.2 with free libretro cores for NES, SNES, Game Boy, Game Boy Advance, PC Engine and WonderSwan. Open the games you already have."
 tags = ["emulator", "retro", "libretro", "gamepad"]
@@ -39,8 +39,8 @@ actions = { zh-CN = "返回" }
 
 [[controls]]
 button = "select"
-action = "Hold for hotkeys: X menu, Start quit, L load, R save"
-actions = { zh-CN = "按住使用热键：X 菜单，Start 退出，L 读档，R 存档" }
+action = "Hold for hotkeys: X menu, L load, R save"
+actions = { zh-CN = "按住使用热键：X 菜单，L 读档，R 存档" }
 
 [[packages]]
 target = "aarch64-unknown-linux-gnu"
