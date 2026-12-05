@@ -32,7 +32,7 @@ Display, sound and the physical controls need an R36S to verify.
 
 ## Release
 
-The version in [`gizlet.toml`](gizlet.toml) is RetroArch's upstream version plus a packaging revision, for example `1.22.2.6`. Every push to `main` builds and tests on GitHub's ARM64 runner and publishes `v<version>-dev.<run number>` to the Gizlet Store's dev channel. To publish a stable release, push the tag `v<version>` on a commit on `main`, then raise the packaging revision for the next development builds. CI attaches the versioned notice and corresponding source archive to each release. Pull requests build and test only.
+The version in [`gizlet.toml`](gizlet.toml) is RetroArch's upstream version plus a packaging revision, for example `1.22.2.7`. Every push to `main` builds and tests on GitHub's ARM64 runner and publishes `v<version>-dev.<run number>` to the Gizlet Store's dev channel. To publish a stable release, push the tag `v<version>` on a commit on `main`, then raise the packaging revision for the next development builds. CI attaches the versioned notice and corresponding source archive to each release. Pull requests build and test only.
 
 `publish = false` in `gizlet.toml` keeps RetroArch out of the Store's search, Explore and featured lists: its Store status is `unpublished`. Emulation Center installs and updates it by its repository, `github.com/gizlet/retroarch`, and so does any link to it.
 
