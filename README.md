@@ -9,8 +9,8 @@ RetroArch 1.22.2 with free libretro cores, packaged as a Gizlet app for the R36S
 | `/usr/bin/retroarch` in `runtime.sqfs` | Debian's `retroarch` 1.22.2+dfsg-3 source, built in [`scripts/package.sh`](scripts/package.sh) for KMS, EGL and OpenGL ES 3 with udev input and ALSA. Networking (netplay, online updaters, thumbnail downloads), X11, Wayland, Qt, FFmpeg and Vulkan are left out, and the menu is RGUI. |
 | Cores | Debian's `libretro-mgba`, `libretro-gambatte`, `libretro-nestopia`, `libretro-bsnes-mercury-performance`, `libretro-beetle-pce-fast` and `libretro-beetle-wswan`, and `libretro-core-info`. Cores from Debian's non-free section are not included. |
 | Runtime | Mesa, ALSA, udev and the other libraries RetroArch needs, unmodified from the same Debian snapshot (`20261124T000000Z`, forky). |
-| `bin/launch`, `bin/launch.sh`, `bin/session`, `bin/find-games` | The entry ([`app/`](app)): a static launcher, because the Gizlet Store requires an ELF entry, and the scripts it runs. |
-| Configuration | [`config/`](config): first-launch defaults, the drivers and folders applied on every launch, the R36S controls, and `start`, which prepares the save folder and starts RetroArch. |
+| `bin/launch`, `bin/launch.sh`, `bin/session`, `bin/find-games`, `bin/input-config` | The entry ([`app/`](app)): a static launcher, because the Gizlet Store requires an ELF entry, and the scripts it runs. |
+| Configuration | [`config/`](config): first-launch defaults, the drivers and folders applied on every launch, and `start`, which prepares the save folder and starts RetroArch. |
 
 ## How it runs
 
@@ -20,13 +20,13 @@ Stopping the app (pressing FN) sends SIGTERM to RetroArch. `unshare` ignores it 
 
 The file browser starts in `DIR`, which Emulation Center passes; without it, in the TF2 card where it is mounted ([`app/find-games`](app/find-games): a mounted filesystem on an MMC disk other than the one holding the root filesystem, preferring `/media/tf2`), else in `/home`. Saves, states, BIOS files (`system/`) and settings live in the save folder, `/opt/gizlet/saves/io.gizlet.retroarch`, so the card is only read.
 
-Controls come from [`config/autoconfig/r36s_Gamepad.cfg`](config/autoconfig/r36s_Gamepad.cfg). Select is the hotkey: with X it opens the menu, with L or R it loads or saves a state, with R2 it fast-forwards. Press FN to return to the Gizlet launcher.
+Controls are resolved on the host before `pivot_root` by [`app/input-config`](app/input-config), which runs `/usr/bin/gizlet input resolve --sh` (provided by Gizlet OS) and generates `/run/retroarch/launch.cfg` (menu OK/Cancel swap, analog deadzone, and keyboard bindings) and `/run/retroarch/autoconfig/r36s_Gamepad.cfg` (R36S udev gamepad and hotkey binds) from the player's resolved `gizlet/device-input` mapping. Select is the hotkey: with X it opens the menu, with L or R it loads or saves a state, with R2 it fast-forwards. Press FN to return to the Gizlet launcher.
 
 ## Build and test
 
 On ARM64 Linux, install `mmdebstrap`, `squashfs-tools`, `debian-archive-keyring`, `qemu-user-static` and Python 3.11 or newer, then run `sudo ./scripts/package.sh`. It writes `dist/io.gizlet.retroarch-<version>-aarch64-unknown-linux-gnu-lite.gzl` and, under `dist/sources/`, the notices and the corresponding source archive. `GIZLET_DIST` chooses another output folder.
 
-The build's smoke test ([`tests/smoke.sh`](tests/smoke.sh)) checks RetroArch's version and drivers and that every core's libraries and core info resolve. It then runs Nestopia, Gambatte, mGBA, bsnes-mercury and Beetle PCE Fast for 120 frames on synthetic ROMs that [`tests/make_roms.py`](tests/make_roms.py) writes from a few opcodes. They run under QEMU as a Cortex-A35, the R36S's CPU: build hosts with pointer authentication and BTI stop cores whose coroutines switch stacks, which the R36S never checks.
+[`tests/input_config.sh`](tests/input_config.sh) runs on any POSIX host (and at the start of `scripts/package.sh`) to syntax-check every shell script and test `app/input-config` against mocked `gizlet input resolve --sh` outputs. The build's smoke test ([`tests/smoke.sh`](tests/smoke.sh)) checks RetroArch's version and drivers, that every core's libraries and core info resolve, and that RetroArch loads a generated `launch.cfg`. It then runs Nestopia, Gambatte, mGBA, bsnes-mercury and Beetle PCE Fast for 120 frames on synthetic ROMs that [`tests/make_roms.py`](tests/make_roms.py) writes from a few opcodes. They run under QEMU as a Cortex-A35, the R36S's CPU: build hosts with pointer authentication and BTI stop cores whose coroutines switch stacks, which the R36S never checks.
 
 Display, sound and the physical controls need an R36S to verify.
 

@@ -1,0 +1,330 @@
+#!/bin/sh
+# Resolves Gizlet's input mapping on the host via `gizlet input resolve --sh`
+# and writes RetroArch's per-launch configuration:
+#   OUT_DIR/launch.cfg                   (browser dir, menu swap, deadzone, keyboard)
+#   OUT_DIR/autoconfig/r36s_Gamepad.cfg  (R36S udev gamepad and hotkey binds)
+#
+# Usage: input-config OUT_DIR BROWSE_DIR [GIZLET_CLI]
+set -eu
+
+if [ $# -lt 2 ] || [ $# -gt 3 ]; then
+    echo "usage: $0 OUT_DIR BROWSE_DIR [GIZLET_CLI]" >&2
+    exit 2
+fi
+
+out_dir=$1
+browse=$2
+gizlet=${3:-/usr/bin/gizlet}
+
+nl='
+'
+case $browse in
+    '' | *'"'* | *"$nl"*)
+        echo 'input-config: invalid browse directory' >&2
+        exit 1
+        ;;
+esac
+
+if ! resolved=$("$gizlet" input resolve --sh); then
+    echo "RetroArch requires $gizlet input resolve --sh (update Gizlet OS)." >&2
+    exit 1
+fi
+
+mkdir -p "$out_dir/autoconfig"
+chmod 0700 "$out_dir/autoconfig"
+
+printf '%s\n' "$resolved" | \
+    LC_ALL=C \
+    BROWSE_DIR="$browse" \
+    LAUNCH_CFG="$out_dir/launch.cfg" \
+    AUTOCONFIG_CFG="$out_dir/autoconfig/r36s_Gamepad.cfg" \
+    awk '
+function init_tables() {
+    # R36S built-in udev joypad button indices in key-code order from BTN_JOYSTICK:
+    # BTN_SOUTH 0, BTN_EAST 1, BTN_NORTH 2, BTN_WEST 3, BTN_TL 4, BTN_TR 5,
+    # BTN_TL2 6, BTN_TR2 7, BTN_SELECT 8, BTN_START 9, BTN_MODE (FN) 10,
+    # BTN_THUMBL 11, BTN_THUMBR 12, BTN_DPAD_UP..RIGHT 13-16.
+    pos_btn["south"] = "0"
+    pos_btn["east"] = "1"
+    pos_btn["north"] = "2"
+    pos_btn["west"] = "3"
+    pos_btn["left_shoulder"] = "4"
+    pos_btn["right_shoulder"] = "5"
+    pos_btn["left_trigger"] = "6"
+    pos_btn["right_trigger"] = "7"
+    pos_btn["back"] = "8"
+    pos_btn["start"] = "9"
+    pos_btn["guide"] = "10"
+    pos_btn["left_stick"] = "11"
+    pos_btn["right_stick"] = "12"
+    pos_btn["dpad_up"] = "13"
+    pos_btn["dpad_down"] = "14"
+    pos_btn["dpad_left"] = "15"
+    pos_btn["dpad_right"] = "16"
+
+    # W3C KeyboardEvent.code -> RetroArch input_config_key_map names.
+    # KeyA..KeyZ, Digit0..Digit9, and F1..F12 are translated dynamically below.
+    key_map["ArrowUp"] = "up"
+    key_map["ArrowDown"] = "down"
+    key_map["ArrowLeft"] = "left"
+    key_map["ArrowRight"] = "right"
+    key_map["Enter"] = "enter"
+    key_map["Space"] = "space"
+    key_map["Escape"] = "escape"
+    key_map["Backspace"] = "backspace"
+    key_map["Tab"] = "tab"
+    key_map["Minus"] = "minus"
+    key_map["Equal"] = "equals"
+    key_map["BracketLeft"] = "leftbracket"
+    key_map["BracketRight"] = "rightbracket"
+    key_map["Backslash"] = "backslash"
+    key_map["Semicolon"] = "semicolon"
+    key_map["Quote"] = "quote"
+    key_map["Backquote"] = "backquote"
+    key_map["Comma"] = "comma"
+    key_map["Period"] = "period"
+    key_map["Slash"] = "slash"
+    key_map["ShiftLeft"] = "shift"
+    key_map["ShiftRight"] = "rshift"
+    key_map["ControlLeft"] = "ctrl"
+    key_map["ControlRight"] = "rctrl"
+    key_map["AltLeft"] = "alt"
+    key_map["AltRight"] = "ralt"
+    key_map["MetaLeft"] = "lmeta"
+    key_map["MetaRight"] = "rmeta"
+}
+
+function w3c_to_ra(code) {
+    if (code in key_map) {
+        return key_map[code]
+    }
+    if (code ~ /^Key[A-Z]$/) {
+        return tolower(substr(code, 4, 1))
+    }
+    if (code ~ /^Digit[0-9]$/) {
+        return "num" substr(code, 6, 1)
+    }
+    if (code ~ /^F([1-9]|1[0-2])$/) {
+        return tolower(code)
+    }
+    return ""
+}
+
+function first_btn(list,    n, parts, i, tok) {
+    if (list == "") {
+        return ""
+    }
+    n = split(list, parts, ",")
+    for (i = 1; i <= n; i++) {
+        tok = parts[i]
+        if (tok in pos_btn) {
+            return pos_btn[tok]
+        }
+    }
+    return ""
+}
+
+function first_key(list,    n, parts, i, ra) {
+    if (list == "") {
+        return "nul"
+    }
+    n = split(list, parts, ",")
+    for (i = 1; i <= n; i++) {
+        ra = w3c_to_ra(parts[i])
+        if (ra != "") {
+            return ra
+        }
+    }
+    return "nul"
+}
+
+function emit_cfg(file, k, v) {
+    print k " = \"" v "\"" > file
+}
+
+function emit_btn(file, k, v) {
+    if (v != "") {
+        print k " = \"" v "\"" > file
+    }
+}
+
+BEGIN {
+    init_tables()
+    browse = ENVIRON["BROWSE_DIR"]
+    launch = ENVIRON["LAUNCH_CFG"]
+    autoconfig = ENVIRON["AUTOCONFIG_CFG"]
+    if (browse == "" || browse ~ /["\r\n]/) {
+        print "input-config: invalid browse directory" > "/dev/stderr"
+        failed = 1
+        exit 1
+    }
+}
+
+{
+    if ($0 == "") {
+        next
+    }
+    eq = index($0, "=")
+    if (eq <= 1) {
+        print "input-config: malformed line from gizlet input resolve" > "/dev/stderr"
+        failed = 1
+        exit 1
+    }
+    key = substr($0, 1, eq - 1)
+    val = substr($0, eq + 1)
+    if (key !~ /^GIZLET_[A-Z0-9_]+$/) {
+        print "input-config: unexpected key from gizlet input resolve: " key > "/dev/stderr"
+        failed = 1
+        exit 1
+    }
+    cfg[key] = val
+}
+
+END {
+    if (failed) {
+        exit 1
+    }
+    if (cfg["GIZLET_INPUT_VERSION"] != "1") {
+        print "input-config: unsupported GIZLET_INPUT_VERSION: " cfg["GIZLET_INPUT_VERSION"] > "/dev/stderr"
+        exit 1
+    }
+    swap_val = cfg["GIZLET_SWAP_AB_RESOLVED"]
+    if (swap_val != "0" && swap_val != "1") {
+        print "input-config: invalid GIZLET_SWAP_AB_RESOLVED: " swap_val > "/dev/stderr"
+        exit 1
+    }
+    swap_ab = (swap_val == "1")
+    deadzone = cfg["GIZLET_DEADZONE_LEFT"]
+    if (deadzone !~ /^[0-9]+(\.[0-9]+)?$/ || (deadzone + 0) > 0.9) {
+        print "input-config: invalid GIZLET_DEADZONE_LEFT: " deadzone > "/dev/stderr"
+        exit 1
+    }
+    deadzone_right = cfg["GIZLET_DEADZONE_RIGHT"]
+    if (deadzone_right !~ /^[0-9]+(\.[0-9]+)?$/ || (deadzone_right + 0) > 0.9) {
+        print "input-config: invalid GIZLET_DEADZONE_RIGHT: " deadzone_right > "/dev/stderr"
+        exit 1
+    }
+
+    # Write launch.cfg (appended after retroarch.cfg and gizlet.cfg on every
+    # launch). Every managed key is emitted unconditionally so config_save_on_exit
+    # cannot carry stale bindings from an earlier launch. RetroArch has a single
+    # global input_analog_deadzone, so GIZLET_DEADZONE_LEFT sets it.
+    emit_cfg(launch, "rgui_browser_directory", browse)
+    emit_cfg(launch, "menu_swap_ok_cancel_buttons", swap_ab ? "true" : "false")
+    emit_cfg(launch, "input_analog_deadzone", deadzone)
+
+    emit_cfg(launch, "input_player1_up", first_key(cfg["GIZLET_KEYBOARD_UP"]))
+    emit_cfg(launch, "input_player1_down", first_key(cfg["GIZLET_KEYBOARD_DOWN"]))
+    emit_cfg(launch, "input_player1_left", first_key(cfg["GIZLET_KEYBOARD_LEFT"]))
+    emit_cfg(launch, "input_player1_right", first_key(cfg["GIZLET_KEYBOARD_RIGHT"]))
+    emit_cfg(launch, "input_player1_a", first_key(cfg["GIZLET_KEYBOARD_A"]))
+    emit_cfg(launch, "input_player1_b", first_key(cfg["GIZLET_KEYBOARD_B"]))
+    emit_cfg(launch, "input_player1_x", first_key(cfg["GIZLET_KEYBOARD_X"]))
+    emit_cfg(launch, "input_player1_y", first_key(cfg["GIZLET_KEYBOARD_Y"]))
+    emit_cfg(launch, "input_player1_l", first_key(cfg["GIZLET_KEYBOARD_L1"]))
+    emit_cfg(launch, "input_player1_r", first_key(cfg["GIZLET_KEYBOARD_R1"]))
+    emit_cfg(launch, "input_player1_l2", first_key(cfg["GIZLET_KEYBOARD_L2"]))
+    emit_cfg(launch, "input_player1_r2", first_key(cfg["GIZLET_KEYBOARD_R2"]))
+    emit_cfg(launch, "input_player1_select", first_key(cfg["GIZLET_KEYBOARD_SELECT"]))
+    emit_cfg(launch, "input_player1_start", first_key(cfg["GIZLET_KEYBOARD_START"]))
+    emit_cfg(launch, "input_player1_l3", first_key(cfg["GIZLET_KEYBOARD_L3"]))
+    emit_cfg(launch, "input_player1_r3", first_key(cfg["GIZLET_KEYBOARD_R3"]))
+    emit_cfg(launch, "input_player1_l_y_minus", first_key(cfg["GIZLET_KEYBOARD_LEFT_STICK_UP"]))
+    emit_cfg(launch, "input_player1_l_y_plus", first_key(cfg["GIZLET_KEYBOARD_LEFT_STICK_DOWN"]))
+    emit_cfg(launch, "input_player1_l_x_minus", first_key(cfg["GIZLET_KEYBOARD_LEFT_STICK_LEFT"]))
+    emit_cfg(launch, "input_player1_l_x_plus", first_key(cfg["GIZLET_KEYBOARD_LEFT_STICK_RIGHT"]))
+    emit_cfg(launch, "input_player1_r_y_minus", first_key(cfg["GIZLET_KEYBOARD_RIGHT_STICK_UP"]))
+    emit_cfg(launch, "input_player1_r_y_plus", first_key(cfg["GIZLET_KEYBOARD_RIGHT_STICK_DOWN"]))
+    emit_cfg(launch, "input_player1_r_x_minus", first_key(cfg["GIZLET_KEYBOARD_RIGHT_STICK_LEFT"]))
+    emit_cfg(launch, "input_player1_r_x_plus", first_key(cfg["GIZLET_KEYBOARD_RIGHT_STICK_RIGHT"]))
+
+    hk_key = first_key(cfg["GIZLET_KEYBOARD_SELECT"])
+    emit_cfg(launch, "input_enable_hotkey", hk_key)
+    if (hk_key != "nul") {
+        emit_cfg(launch, "input_menu_toggle", first_key(cfg["GIZLET_KEYBOARD_X"]))
+        emit_cfg(launch, "input_load_state", first_key(cfg["GIZLET_KEYBOARD_L1"]))
+        emit_cfg(launch, "input_save_state", first_key(cfg["GIZLET_KEYBOARD_R1"]))
+        emit_cfg(launch, "input_toggle_fast_forward", first_key(cfg["GIZLET_KEYBOARD_R2"]))
+    } else {
+        emit_cfg(launch, "input_menu_toggle", "nul")
+        emit_cfg(launch, "input_load_state", "nul")
+        emit_cfg(launch, "input_save_state", "nul")
+        emit_cfg(launch, "input_toggle_fast_forward", "nul")
+    }
+
+    if (close(launch) != 0) {
+        print "input-config: failed to write " launch > "/dev/stderr"
+        exit 1
+    }
+
+    # Write autoconfig/r36s_Gamepad.cfg for the R36S built-in udev gamepad.
+    # When GIZLET_SWAP_AB_RESOLVED=1, RetroArch swaps Menu OK/Cancel via
+    # menu_swap_ok_cancel_buttons = "true"; keep RetroPad A=east and B=south so
+    # menus do not double-swap and NES/SNES/GBA cores keep the physical diamond.
+    if (swap_ab) {
+        btn_b = pos_btn["south"]
+        btn_a = pos_btn["east"]
+    } else {
+        btn_b = first_btn(cfg["GIZLET_GAMEPAD_B"])
+        btn_a = first_btn(cfg["GIZLET_GAMEPAD_A"])
+    }
+    btn_x = first_btn(cfg["GIZLET_GAMEPAD_X"])
+    btn_y = first_btn(cfg["GIZLET_GAMEPAD_Y"])
+    btn_l1 = first_btn(cfg["GIZLET_GAMEPAD_L1"])
+    btn_r1 = first_btn(cfg["GIZLET_GAMEPAD_R1"])
+    btn_l2 = first_btn(cfg["GIZLET_GAMEPAD_L2"])
+    btn_r2 = first_btn(cfg["GIZLET_GAMEPAD_R2"])
+    btn_select = first_btn(cfg["GIZLET_GAMEPAD_SELECT"])
+    btn_start = first_btn(cfg["GIZLET_GAMEPAD_START"])
+    btn_l3 = first_btn(cfg["GIZLET_GAMEPAD_L3"])
+    btn_r3 = first_btn(cfg["GIZLET_GAMEPAD_R3"])
+    btn_up = first_btn(cfg["GIZLET_GAMEPAD_UP"])
+    btn_down = first_btn(cfg["GIZLET_GAMEPAD_DOWN"])
+    btn_left = first_btn(cfg["GIZLET_GAMEPAD_LEFT"])
+    btn_right = first_btn(cfg["GIZLET_GAMEPAD_RIGHT"])
+
+    emit_cfg(autoconfig, "input_driver", "udev")
+    emit_cfg(autoconfig, "input_device", "r36s_Gamepad")
+    emit_cfg(autoconfig, "input_device_display_name", "R36S")
+    emit_cfg(autoconfig, "input_vendor_id", "1")
+    emit_cfg(autoconfig, "input_product_id", "4488")
+    emit_btn(autoconfig, "input_b_btn", btn_b)
+    emit_btn(autoconfig, "input_a_btn", btn_a)
+    emit_btn(autoconfig, "input_x_btn", btn_x)
+    emit_btn(autoconfig, "input_y_btn", btn_y)
+    emit_btn(autoconfig, "input_l_btn", btn_l1)
+    emit_btn(autoconfig, "input_r_btn", btn_r1)
+    emit_btn(autoconfig, "input_l2_btn", btn_l2)
+    emit_btn(autoconfig, "input_r2_btn", btn_r2)
+    emit_btn(autoconfig, "input_select_btn", btn_select)
+    emit_btn(autoconfig, "input_start_btn", btn_start)
+    emit_btn(autoconfig, "input_l3_btn", btn_l3)
+    emit_btn(autoconfig, "input_r3_btn", btn_r3)
+    emit_btn(autoconfig, "input_up_btn", btn_up)
+    emit_btn(autoconfig, "input_down_btn", btn_down)
+    emit_btn(autoconfig, "input_left_btn", btn_left)
+    emit_btn(autoconfig, "input_right_btn", btn_right)
+    emit_cfg(autoconfig, "input_l_x_plus_axis", "+0")
+    emit_cfg(autoconfig, "input_l_x_minus_axis", "-0")
+    emit_cfg(autoconfig, "input_l_y_plus_axis", "+1")
+    emit_cfg(autoconfig, "input_l_y_minus_axis", "-1")
+    emit_cfg(autoconfig, "input_r_x_plus_axis", "+2")
+    emit_cfg(autoconfig, "input_r_x_minus_axis", "-2")
+    emit_cfg(autoconfig, "input_r_y_plus_axis", "+3")
+    emit_cfg(autoconfig, "input_r_y_minus_axis", "-3")
+    if (btn_select != "") {
+        emit_btn(autoconfig, "input_enable_hotkey_btn", btn_select)
+        emit_btn(autoconfig, "input_menu_toggle_btn", btn_x)
+        emit_btn(autoconfig, "input_load_state_btn", btn_l1)
+        emit_btn(autoconfig, "input_save_state_btn", btn_r1)
+        emit_btn(autoconfig, "input_toggle_fast_forward_btn", btn_r2)
+    }
+
+    if (close(autoconfig) != 0) {
+        print "input-config: failed to write " autoconfig > "/dev/stderr"
+        exit 1
+    }
+}
+'
+
+chmod 0600 "$out_dir/launch.cfg" "$out_dir/autoconfig/r36s_Gamepad.cfg"
