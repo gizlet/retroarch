@@ -20,6 +20,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
+"$project/tests/input_config.sh" --emit-fixture "$build_dir/smoke-input"
+
 snapshot=20261124T000000Z
 mirror=https://snapshot.debian.org/archive/debian/$snapshot/
 suite=forky
@@ -117,21 +119,22 @@ in_chroot "$runtime" "
 rm -rf "$frontend" "$runtime/tmp/frontend.deb"
 install -m 0755 "$build_dir/build/root/src/retroarch" "$runtime/usr/bin/retroarch"
 share=$runtime/usr/share/gizlet-retroarch
-mkdir -p "$share/autoconfig" "$runtime/usr/share/doc/retroarch"
+mkdir -p "$share" "$runtime/usr/share/doc/retroarch"
 install -m 0644 "$project/config/defaults.cfg" "$project/config/gizlet.cfg" "$share/"
 install -m 0755 "$project/config/start" "$share/start"
-install -m 0644 "$project/config/autoconfig/"*.cfg "$share/autoconfig/"
 install -m 0644 "$build_dir/build/root/src/debian/copyright" "$runtime/usr/share/doc/retroarch/copyright"
 install -m 0644 "$build_dir/build/root/src/COPYING" "$runtime/usr/share/doc/retroarch/COPYING"
 mkdir -p "$runtime/save" "$runtime/media" "$runtime/mnt" "$runtime/home" \
     "$runtime/proc" "$runtime/sys" "$runtime/run" "$runtime/dev" "$runtime/tmp"
 touch "$runtime/etc/asound.conf"
 
-# Smoke tests: RetroArch with null drivers runs each core on a synthetic ROM.
+# Smoke tests: RetroArch with null drivers runs each core on a synthetic ROM
+# and loads a generated launch.cfg.
 python3 "$project/tests/make_roms.py" "$runtime/tmp/roms"
 install -m 0755 "$project/tests/smoke.sh" "$runtime/tmp/smoke.sh"
+install -m 0644 "$build_dir/smoke-input/launch.cfg" "$runtime/tmp/launch.cfg"
 install -m 0755 "$(readlink -f "$(command -v qemu-aarch64-static || command -v qemu-aarch64)")" "$runtime/tmp/qemu-aarch64"
-in_chroot "$runtime" "/bin/sh /tmp/smoke.sh /tmp/roms"
+in_chroot "$runtime" "/bin/sh /tmp/smoke.sh /tmp/roms /tmp/launch.cfg"
 rm -rf "$runtime/tmp/"* "$runtime/tmp/".[!.]* 2>/dev/null || true
 
 # Corresponding source: every Debian source package in the runtime, plus
@@ -157,6 +160,7 @@ install -m 0755 "$build_dir/build/root/launch" "$app/bin/launch"
 install -m 0755 "$project/app/launch.sh" "$app/bin/launch.sh"
 install -m 0755 "$project/app/session" "$app/bin/session"
 install -m 0755 "$project/app/find-games" "$app/bin/find-games"
+install -m 0755 "$project/app/input-config" "$app/bin/input-config"
 python3 "$project/scripts/manifest.py" "$project/gizlet.toml" "$app/manifest.json"
 version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$app/manifest.json")
 python3 "$project/scripts/notice.py" "$project" "$runtime" "$build_dir/sources.list" "$version" "$app/NOTICE.md"

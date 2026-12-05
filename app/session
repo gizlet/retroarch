@@ -73,13 +73,8 @@ esac
 chown -R -h "$user:$user" "$save"
 mount --bind "$save" "$root/save"
 
-swap=false
-[ "${GIZLET_SWAP_AB:-0}" != 1 ] || swap=true
 mkdir -m 0700 "$root/run/retroarch"
-cat > "$root/run/retroarch/launch.cfg" <<EOF
-rgui_browser_directory = "$browse"
-menu_swap_ok_cancel_buttons = "$swap"
-EOF
+"$app_dir/bin/input-config" "$root/run/retroarch" "$browse"
 chown -R "$user:$user" "$root/run/retroarch"
 
 cd "$root"
