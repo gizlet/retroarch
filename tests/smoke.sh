@@ -7,6 +7,7 @@
 set -eu
 
 roms=$1
+launch_cfg=${2:-}
 cpu="/tmp/qemu-aarch64 -cpu cortex-a35"
 cores=/usr/lib/aarch64-linux-gnu/libretro
 export HOME=/tmp/smoke-home
@@ -58,3 +59,21 @@ run gambatte test.gb
 run mgba test.gba
 run bsnes_mercury_performance test.sfc
 run mednafen_pce_fast test.pce
+
+if [ -n "$launch_cfg" ]; then
+    if ! $cpu /usr/bin/retroarch --config /tmp/smoke.cfg --appendconfig "$launch_cfg" \
+        --max-frames=10 --verbose -L "$cores/nestopia_libretro.so" "$roms/test.nes" > /tmp/smoke-input.log 2>&1; then
+        cat /tmp/smoke-input.log
+        echo "RetroArch failed with appended $launch_cfg" >&2
+        exit 1
+    fi
+    grep -Fq "Appending config: \"$launch_cfg\"" /tmp/smoke-input.log &&
+        ! grep -Fq "Failed to append config" /tmp/smoke-input.log &&
+        grep -q '\[Core\] Geometry:' /tmp/smoke-input.log &&
+        grep -q 'Content ran for' /tmp/smoke-input.log || {
+        cat /tmp/smoke-input.log
+        echo "RetroArch did not load $launch_cfg cleanly" >&2
+        exit 1
+    }
+    echo "smoke: RetroArch loaded $launch_cfg"
+fi
