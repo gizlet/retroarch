@@ -226,6 +226,26 @@ assert_line "$out_swapped/launch.cfg" 'input_player1_b = "backspace"'
 assert_line "$out_swapped/autoconfig/r36s_Gamepad.cfg" 'input_b_btn = "0"'
 assert_line "$out_swapped/autoconfig/r36s_Gamepad.cfg" 'input_a_btn = "1"'
 
+# 4b. Custom face-button mapping with GIZLET_SWAP_AB_RESOLVED=1 preserves the
+# resolved primary A/B bindings instead of forcing east/south.
+custom_swapped_payload=$(printf '%s\n' "$default_payload" | sed \
+    -e 's/^GIZLET_INPUT_FROM_FILE=0$/GIZLET_INPUT_FROM_FILE=1/' \
+    -e 's/^GIZLET_SWAP_AB_RESOLVED=0$/GIZLET_SWAP_AB_RESOLVED=1/' \
+    -e 's/^GIZLET_GAMEPAD_A=east$/GIZLET_GAMEPAD_A=west,south/' \
+    -e 's/^GIZLET_GAMEPAD_B=south$/GIZLET_GAMEPAD_B=north,east/' \
+    -e 's/^GIZLET_GAMEPAD_X=north$/GIZLET_GAMEPAD_X=east/' \
+    -e 's/^GIZLET_GAMEPAD_Y=west$/GIZLET_GAMEPAD_Y=south/')
+mock_custom_swapped=$work/mock-custom-swapped
+make_mock "$mock_custom_swapped" "$custom_swapped_payload"
+out_custom_swapped=$work/out-custom-swapped
+"$input_config" "$out_custom_swapped" /home "$mock_custom_swapped"
+
+assert_line "$out_custom_swapped/launch.cfg" 'menu_swap_ok_cancel_buttons = "true"'
+assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_b_btn = "3"'
+assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_a_btn = "2"'
+assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_x_btn = "1"'
+assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_y_btn = "0"'
+
 # 5. GIZLET_SWAP_AB in environment is ignored directly; resolved output wins.
 out_override=$work/out-override
 GIZLET_SWAP_AB=1 "$input_config" "$out_override" /media/tf2 "$mock_default"

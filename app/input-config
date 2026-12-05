@@ -259,14 +259,15 @@ END {
 
     # Write autoconfig/r36s_Gamepad.cfg for the R36S built-in udev gamepad.
     # When GIZLET_SWAP_AB_RESOLVED=1, RetroArch swaps Menu OK/Cancel via
-    # menu_swap_ok_cancel_buttons = "true"; keep RetroPad A=east and B=south so
-    # menus do not double-swap and NES/SNES/GBA cores keep the physical diamond.
+    # menu_swap_ok_cancel_buttons = "true"; swap the resolved A/B buttons back
+    # in autoconfig so menus do not double-swap (preserving custom primary A/B
+    # mappings, and keeping A=east / B=south for standard A/B swap).
+    btn_a = first_btn(cfg["GIZLET_GAMEPAD_A"])
+    btn_b = first_btn(cfg["GIZLET_GAMEPAD_B"])
     if (swap_ab) {
-        btn_b = pos_btn["south"]
-        btn_a = pos_btn["east"]
-    } else {
-        btn_b = first_btn(cfg["GIZLET_GAMEPAD_B"])
-        btn_a = first_btn(cfg["GIZLET_GAMEPAD_A"])
+        tmp_btn = btn_a
+        btn_a = btn_b
+        btn_b = tmp_btn
     }
     btn_x = first_btn(cfg["GIZLET_GAMEPAD_X"])
     btn_y = first_btn(cfg["GIZLET_GAMEPAD_Y"])
