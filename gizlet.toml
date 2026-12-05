@@ -1,6 +1,6 @@
 id = "io.gizlet.retroarch"
 name = "RetroArch"
-version = "1.22.2.5"
+version = "1.22.2.6"
 kind = "app"
 category = "game"
 description = "RetroArch 1.22.2 with free libretro cores for NES, SNES, Game Boy, Game Boy Advance, PC Engine and WonderSwan. Open the games you already have."
