@@ -48,3 +48,4 @@ actions = { zh-CN = "按住使用热键：X 菜单，L 读档，R 存档" }
 target = "aarch64-unknown-linux-gnu"
 tier = "lite"
 entry = "bin/launch"
+rootfs = "runtime.sqfs"
