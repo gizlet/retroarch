@@ -5,6 +5,8 @@
 #   OUT_DIR/autoconfig/r36s_Gamepad.cfg  (R36S udev gamepad and hotkey binds)
 #
 # Usage: input-config OUT_DIR BROWSE_DIR [GIZLET_CLI]
+#
+# GIZLET_CLI defaults to /usr/bin/gizlet, else `gizlet` on PATH.
 set -eu
 
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
@@ -14,7 +16,13 @@ fi
 
 out_dir=$1
 browse=$2
-gizlet=${3:-/usr/bin/gizlet}
+if [ $# -eq 3 ]; then
+    gizlet=$3
+elif [ -x /usr/bin/gizlet ]; then
+    gizlet=/usr/bin/gizlet
+else
+    gizlet=$(command -v gizlet 2>/dev/null || echo /usr/bin/gizlet)
+fi
 
 nl='
 '
