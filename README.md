@@ -1,5 +1,7 @@
 # RetroArch for Gizlet
 
+> **Deprecated, no longer maintained.** Superseded by the shared runtime [runtime-retroarch](https://github.com/gizlet/runtime-retroarch).
+
 RetroArch 1.22.2 with free libretro cores, packaged as a Gizlet app for the R36S. Emulation Center ([gizlet/emulation-center](https://github.com/gizlet/emulation-center)) installs, updates and opens it, and it also runs on its own from the launcher. The package contains no games, BIOS files or game artwork; players open games they already have with RetroArch's own file browser.
 
 ## What is in the package
