@@ -142,7 +142,7 @@ out_default=$work/out-default
 "$input_config" "$out_default" /media/tf2 "$mock_default"
 
 launch=$out_default/launch.cfg
-auto=$out_default/autoconfig/r36s_Gamepad.cfg
+auto=$out_default/autoconfig/'Microsoft X-Box 360 pad.cfg'
 assert_line "$launch" 'rgui_browser_directory = "/media/tf2"'
 assert_line "$launch" 'menu_swap_ok_cancel_buttons = "false"'
 assert_line "$launch" 'input_analog_deadzone = "0.2"'
@@ -177,39 +177,39 @@ assert_line "$launch" 'input_save_state = "e"'
 assert_line "$launch" 'input_toggle_fast_forward = "c"'
 
 assert_line "$auto" 'input_driver = "udev"'
-assert_line "$auto" 'input_device = "r36s_Gamepad"'
-assert_line "$auto" 'input_device_display_name = "R36S"'
-assert_line "$auto" 'input_vendor_id = "1"'
-assert_line "$auto" 'input_product_id = "4488"'
+assert_line "$auto" 'input_device = "Microsoft X-Box 360 pad"'
+assert_line "$auto" 'input_device_display_name = "Xbox 360 Controller"'
+assert_line "$auto" 'input_vendor_id = "1118"'
+assert_line "$auto" 'input_product_id = "654"'
 assert_line "$auto" 'input_b_btn = "0"'
 assert_line "$auto" 'input_a_btn = "1"'
-assert_line "$auto" 'input_x_btn = "2"'
-assert_line "$auto" 'input_y_btn = "3"'
+assert_line "$auto" 'input_x_btn = "3"'
+assert_line "$auto" 'input_y_btn = "2"'
 assert_line "$auto" 'input_l_btn = "4"'
 assert_line "$auto" 'input_r_btn = "5"'
-assert_line "$auto" 'input_l2_btn = "6"'
-assert_line "$auto" 'input_r2_btn = "7"'
-assert_line "$auto" 'input_select_btn = "8"'
-assert_line "$auto" 'input_start_btn = "9"'
-assert_line "$auto" 'input_l3_btn = "11"'
-assert_line "$auto" 'input_r3_btn = "12"'
-assert_line "$auto" 'input_up_btn = "13"'
-assert_line "$auto" 'input_down_btn = "14"'
-assert_line "$auto" 'input_left_btn = "15"'
-assert_line "$auto" 'input_right_btn = "16"'
+assert_line "$auto" 'input_l2_axis = "+2"'
+assert_line "$auto" 'input_r2_axis = "+5"'
+assert_line "$auto" 'input_select_btn = "6"'
+assert_line "$auto" 'input_start_btn = "7"'
+assert_line "$auto" 'input_l3_btn = "9"'
+assert_line "$auto" 'input_r3_btn = "10"'
+assert_line "$auto" 'input_up_btn = "h0up"'
+assert_line "$auto" 'input_down_btn = "h0down"'
+assert_line "$auto" 'input_left_btn = "h0left"'
+assert_line "$auto" 'input_right_btn = "h0right"'
 assert_line "$auto" 'input_l_x_plus_axis = "+0"'
 assert_line "$auto" 'input_l_x_minus_axis = "-0"'
 assert_line "$auto" 'input_l_y_plus_axis = "+1"'
 assert_line "$auto" 'input_l_y_minus_axis = "-1"'
-assert_line "$auto" 'input_r_x_plus_axis = "+2"'
-assert_line "$auto" 'input_r_x_minus_axis = "-2"'
-assert_line "$auto" 'input_r_y_plus_axis = "+3"'
-assert_line "$auto" 'input_r_y_minus_axis = "-3"'
-assert_line "$auto" 'input_enable_hotkey_btn = "8"'
-assert_line "$auto" 'input_menu_toggle_btn = "2"'
+assert_line "$auto" 'input_r_x_plus_axis = "+3"'
+assert_line "$auto" 'input_r_x_minus_axis = "-3"'
+assert_line "$auto" 'input_r_y_plus_axis = "+4"'
+assert_line "$auto" 'input_r_y_minus_axis = "-4"'
+assert_line "$auto" 'input_enable_hotkey_btn = "6"'
+assert_line "$auto" 'input_menu_toggle_btn = "3"'
 assert_line "$auto" 'input_load_state_btn = "4"'
 assert_line "$auto" 'input_save_state_btn = "5"'
-assert_line "$auto" 'input_toggle_fast_forward_btn = "7"'
+assert_line "$auto" 'input_toggle_fast_forward_axis = "+5"'
 
 # 4. Swapped A/B sets menu_swap_ok_cancel_buttons without double-swapping autoconfig.
 swapped_payload=$(printf '%s\n' "$default_payload" | sed \
@@ -224,8 +224,8 @@ out_swapped=$work/out-swapped
 assert_line "$out_swapped/launch.cfg" 'menu_swap_ok_cancel_buttons = "true"'
 assert_line "$out_swapped/launch.cfg" 'input_player1_a = "space"'
 assert_line "$out_swapped/launch.cfg" 'input_player1_b = "backspace"'
-assert_line "$out_swapped/autoconfig/r36s_Gamepad.cfg" 'input_b_btn = "0"'
-assert_line "$out_swapped/autoconfig/r36s_Gamepad.cfg" 'input_a_btn = "1"'
+assert_line "$out_swapped/autoconfig/Microsoft X-Box 360 pad.cfg" 'input_b_btn = "0"'
+assert_line "$out_swapped/autoconfig/Microsoft X-Box 360 pad.cfg" 'input_a_btn = "1"'
 
 # 4b. Custom face-button mapping with GIZLET_SWAP_AB_RESOLVED=1 preserves the
 # resolved primary A/B bindings instead of forcing east/south.
@@ -242,10 +242,10 @@ out_custom_swapped=$work/out-custom-swapped
 "$input_config" "$out_custom_swapped" /home "$mock_custom_swapped"
 
 assert_line "$out_custom_swapped/launch.cfg" 'menu_swap_ok_cancel_buttons = "true"'
-assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_b_btn = "3"'
-assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_a_btn = "2"'
-assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_x_btn = "1"'
-assert_line "$out_custom_swapped/autoconfig/r36s_Gamepad.cfg" 'input_y_btn = "0"'
+assert_line "$out_custom_swapped/autoconfig/Microsoft X-Box 360 pad.cfg" 'input_b_btn = "2"'
+assert_line "$out_custom_swapped/autoconfig/Microsoft X-Box 360 pad.cfg" 'input_a_btn = "3"'
+assert_line "$out_custom_swapped/autoconfig/Microsoft X-Box 360 pad.cfg" 'input_x_btn = "1"'
+assert_line "$out_custom_swapped/autoconfig/Microsoft X-Box 360 pad.cfg" 'input_y_btn = "0"'
 
 # 5. GIZLET_SWAP_AB in environment is ignored directly; resolved output wins.
 out_override=$work/out-override
@@ -305,7 +305,7 @@ out_custom=$work/out-custom
 "$input_config" "$out_custom" '/media/tf2/My Games/NES\SNES' "$mock_custom"
 
 launch=$out_custom/launch.cfg
-auto=$out_custom/autoconfig/r36s_Gamepad.cfg
+auto=$out_custom/autoconfig/'Microsoft X-Box 360 pad.cfg'
 assert_line "$launch" 'rgui_browser_directory = "/media/tf2/My Games/NES\SNES"'
 assert_line "$launch" 'menu_swap_ok_cancel_buttons = "false"'
 assert_line "$launch" 'input_analog_deadzone = "0.35"'
@@ -331,21 +331,21 @@ assert_line "$launch" 'input_load_state = "quote"'
 assert_line "$launch" 'input_save_state = "backquote"'
 assert_line "$launch" 'input_toggle_fast_forward = "period"'
 
-assert_line "$auto" 'input_a_btn = "2"'
-assert_line "$auto" 'input_b_btn = "3"'
+assert_line "$auto" 'input_a_btn = "3"'
+assert_line "$auto" 'input_b_btn = "2"'
 assert_line "$auto" 'input_x_btn = "1"'
 assert_line "$auto" 'input_y_btn = "0"'
-assert_line "$auto" 'input_l_btn = "6"'
-assert_line "$auto" 'input_r_btn = "7"'
+assert_line "$auto" 'input_l_axis = "+2"'
+assert_line "$auto" 'input_r_axis = "+5"'
 assert_line "$auto" 'input_l2_btn = "4"'
 assert_line "$auto" 'input_r2_btn = "5"'
-assert_line "$auto" 'input_select_btn = "11"'
-assert_line "$auto" 'input_r3_btn = "10"'
-assert_absent "$auto" '^input_l3_btn ='
-assert_line "$auto" 'input_enable_hotkey_btn = "11"'
+assert_line "$auto" 'input_select_btn = "9"'
+assert_line "$auto" 'input_r3_btn = "8"'
+assert_absent "$auto" '^input_l3_(btn|axis) ='
+assert_line "$auto" 'input_enable_hotkey_btn = "9"'
 assert_line "$auto" 'input_menu_toggle_btn = "1"'
-assert_line "$auto" 'input_load_state_btn = "6"'
-assert_line "$auto" 'input_save_state_btn = "7"'
+assert_line "$auto" 'input_load_state_axis = "+2"'
+assert_line "$auto" 'input_save_state_axis = "+5"'
 assert_line "$auto" 'input_toggle_fast_forward_btn = "5"'
 
 # 7. Unbound SELECT disables hotkeys instead of leaving them unguarded.
@@ -363,7 +363,7 @@ assert_line "$out_no_select/launch.cfg" 'input_menu_toggle = "nul"'
 assert_line "$out_no_select/launch.cfg" 'input_load_state = "nul"'
 assert_line "$out_no_select/launch.cfg" 'input_save_state = "nul"'
 assert_line "$out_no_select/launch.cfg" 'input_toggle_fast_forward = "nul"'
-assert_absent "$out_no_select/autoconfig/r36s_Gamepad.cfg" '^input_(select|enable_hotkey|menu_toggle|load_state|save_state|toggle_fast_forward)_btn ='
+assert_absent "$out_no_select/autoconfig/Microsoft X-Box 360 pad.cfg" '^input_(select|enable_hotkey|menu_toggle|load_state|save_state|toggle_fast_forward)_(btn|axis) ='
 
 # 8. Error and injection hardening.
 mock_fail=$work/mock-fail
@@ -398,7 +398,7 @@ mock_inject=$work/mock-inject
 make_mock "$mock_inject" "$inject_payload"
 "$input_config" "$work/out-inject" /media/tf2 "$mock_inject"
 [ ! -e "$pwn_marker" ] || fail "shell metacharacters in resolver output were executed"
-assert_absent "$work/out-inject/autoconfig/r36s_Gamepad.cfg" '^input_a_btn ='
+assert_absent "$work/out-inject/autoconfig/Microsoft X-Box 360 pad.cfg" '^input_a_(btn|axis) ='
 
 if [ -n "$emit_fixture" ]; then
     "$input_config" "$emit_fixture" /media/tf2 "$mock_default"

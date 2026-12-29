@@ -2,7 +2,7 @@
 # Resolves Gizlet's input mapping on the host via `gizlet input resolve --sh`
 # and writes RetroArch's per-launch configuration:
 #   OUT_DIR/launch.cfg                   (browser dir, menu swap, deadzone, keyboard)
-#   OUT_DIR/autoconfig/r36s_Gamepad.cfg  (R36S udev gamepad and hotkey binds)
+#   OUT_DIR/autoconfig/Microsoft X-Box 360 pad.cfg  (Xbox 360 udev gamepad and hotkey binds)
 #
 # Usage: input-config OUT_DIR BROWSE_DIR [GIZLET_CLI]
 #
@@ -45,30 +45,31 @@ printf '%s\n' "$resolved" | \
     LC_ALL=C \
     BROWSE_DIR="$browse" \
     LAUNCH_CFG="$out_dir/launch.cfg" \
-    AUTOCONFIG_CFG="$out_dir/autoconfig/r36s_Gamepad.cfg" \
+    AUTOCONFIG_CFG="$out_dir/autoconfig/Microsoft X-Box 360 pad.cfg" \
     awk '
 function init_tables() {
-    # R36S built-in udev joypad button indices in key-code order from BTN_JOYSTICK:
-    # BTN_SOUTH 0, BTN_EAST 1, BTN_NORTH 2, BTN_WEST 3, BTN_TL 4, BTN_TR 5,
-    # BTN_TL2 6, BTN_TR2 7, BTN_SELECT 8, BTN_START 9, BTN_MODE (FN) 10,
-    # BTN_THUMBL 11, BTN_THUMBR 12, BTN_DPAD_UP..RIGHT 13-16.
-    pos_btn["south"] = "0"
-    pos_btn["east"] = "1"
-    pos_btn["north"] = "2"
-    pos_btn["west"] = "3"
-    pos_btn["left_shoulder"] = "4"
-    pos_btn["right_shoulder"] = "5"
-    pos_btn["left_trigger"] = "6"
-    pos_btn["right_trigger"] = "7"
-    pos_btn["back"] = "8"
-    pos_btn["start"] = "9"
-    pos_btn["guide"] = "10"
-    pos_btn["left_stick"] = "11"
-    pos_btn["right_stick"] = "12"
-    pos_btn["dpad_up"] = "13"
-    pos_btn["dpad_down"] = "14"
-    pos_btn["dpad_left"] = "15"
-    pos_btn["dpad_right"] = "16"
+    # Canonical Gizlet OS Xbox 360 virtual gamepad (Microsoft X-Box 360 pad,
+    # 045e:028e v0x0110) Linux xpad udev indices:
+    # EV_KEY: south=0, east=1, west=2 (BTN_NORTH/BTN_X), north=3 (BTN_WEST/BTN_Y),
+    #         L1=4, R1=5, back=6, start=7, guide=8, L3=9, R3=10.
+    # EV_ABS: LStick=0/1, L2=+2 (ABS_Z), RStick=3/4, R2=+5 (ABS_RZ), D-Pad=h0*.
+    pos_code["south"] = "0";          pos_axis["south"] = 0
+    pos_code["east"] = "1";           pos_axis["east"] = 0
+    pos_code["west"] = "2";           pos_axis["west"] = 0
+    pos_code["north"] = "3";          pos_axis["north"] = 0
+    pos_code["left_shoulder"] = "4";  pos_axis["left_shoulder"] = 0
+    pos_code["right_shoulder"] = "5"; pos_axis["right_shoulder"] = 0
+    pos_code["back"] = "6";           pos_axis["back"] = 0
+    pos_code["start"] = "7";          pos_axis["start"] = 0
+    pos_code["guide"] = "8";          pos_axis["guide"] = 0
+    pos_code["left_stick"] = "9";     pos_axis["left_stick"] = 0
+    pos_code["right_stick"] = "10";   pos_axis["right_stick"] = 0
+    pos_code["left_trigger"] = "+2";  pos_axis["left_trigger"] = 1
+    pos_code["right_trigger"] = "+5"; pos_axis["right_trigger"] = 1
+    pos_code["dpad_up"] = "h0up";     pos_axis["dpad_up"] = 0
+    pos_code["dpad_down"] = "h0down"; pos_axis["dpad_down"] = 0
+    pos_code["dpad_left"] = "h0left"; pos_axis["dpad_left"] = 0
+    pos_code["dpad_right"] = "h0right"; pos_axis["dpad_right"] = 0
 
     # W3C KeyboardEvent.code -> RetroArch input_config_key_map names.
     # KeyA..KeyZ, Digit0..Digit9, and F1..F12 are translated dynamically below.
@@ -118,15 +119,15 @@ function w3c_to_ra(code) {
     return ""
 }
 
-function first_btn(list,    n, parts, i, tok) {
+function first_pos(list,    n, parts, i, tok) {
     if (list == "") {
         return ""
     }
     n = split(list, parts, ",")
     for (i = 1; i <= n; i++) {
         tok = parts[i]
-        if (tok in pos_btn) {
-            return pos_btn[tok]
+        if (tok in pos_code) {
+            return tok
         }
     }
     return ""
@@ -150,9 +151,9 @@ function emit_cfg(file, k, v) {
     print k " = \"" v "\"" > file
 }
 
-function emit_btn(file, k, v) {
-    if (v != "") {
-        print k " = \"" v "\"" > file
+function emit_bind(file, base, p) {
+    if (p != "") {
+        print base (pos_axis[p] ? "_axis" : "_btn") " = \"" pos_code[p] "\"" > file
     }
 }
 
@@ -265,68 +266,68 @@ END {
         exit 1
     }
 
-    # Write autoconfig/r36s_Gamepad.cfg for the R36S built-in udev gamepad.
+    # Write autoconfig/Microsoft X-Box 360 pad.cfg for Gizlet OS canonical Xbox 360 udev gamepad.
     # When GIZLET_SWAP_AB_RESOLVED=1, RetroArch swaps Menu OK/Cancel via
     # menu_swap_ok_cancel_buttons = "true"; swap the resolved A/B buttons back
     # in autoconfig so menus do not double-swap (preserving custom primary A/B
     # mappings, and keeping A=east / B=south for standard A/B swap).
-    btn_a = first_btn(cfg["GIZLET_GAMEPAD_A"])
-    btn_b = first_btn(cfg["GIZLET_GAMEPAD_B"])
+    btn_a = first_pos(cfg["GIZLET_GAMEPAD_A"])
+    btn_b = first_pos(cfg["GIZLET_GAMEPAD_B"])
     if (swap_ab) {
         tmp_btn = btn_a
         btn_a = btn_b
         btn_b = tmp_btn
     }
-    btn_x = first_btn(cfg["GIZLET_GAMEPAD_X"])
-    btn_y = first_btn(cfg["GIZLET_GAMEPAD_Y"])
-    btn_l1 = first_btn(cfg["GIZLET_GAMEPAD_L1"])
-    btn_r1 = first_btn(cfg["GIZLET_GAMEPAD_R1"])
-    btn_l2 = first_btn(cfg["GIZLET_GAMEPAD_L2"])
-    btn_r2 = first_btn(cfg["GIZLET_GAMEPAD_R2"])
-    btn_select = first_btn(cfg["GIZLET_GAMEPAD_SELECT"])
-    btn_start = first_btn(cfg["GIZLET_GAMEPAD_START"])
-    btn_l3 = first_btn(cfg["GIZLET_GAMEPAD_L3"])
-    btn_r3 = first_btn(cfg["GIZLET_GAMEPAD_R3"])
-    btn_up = first_btn(cfg["GIZLET_GAMEPAD_UP"])
-    btn_down = first_btn(cfg["GIZLET_GAMEPAD_DOWN"])
-    btn_left = first_btn(cfg["GIZLET_GAMEPAD_LEFT"])
-    btn_right = first_btn(cfg["GIZLET_GAMEPAD_RIGHT"])
+    btn_x = first_pos(cfg["GIZLET_GAMEPAD_X"])
+    btn_y = first_pos(cfg["GIZLET_GAMEPAD_Y"])
+    btn_l1 = first_pos(cfg["GIZLET_GAMEPAD_L1"])
+    btn_r1 = first_pos(cfg["GIZLET_GAMEPAD_R1"])
+    btn_l2 = first_pos(cfg["GIZLET_GAMEPAD_L2"])
+    btn_r2 = first_pos(cfg["GIZLET_GAMEPAD_R2"])
+    btn_select = first_pos(cfg["GIZLET_GAMEPAD_SELECT"])
+    btn_start = first_pos(cfg["GIZLET_GAMEPAD_START"])
+    btn_l3 = first_pos(cfg["GIZLET_GAMEPAD_L3"])
+    btn_r3 = first_pos(cfg["GIZLET_GAMEPAD_R3"])
+    btn_up = first_pos(cfg["GIZLET_GAMEPAD_UP"])
+    btn_down = first_pos(cfg["GIZLET_GAMEPAD_DOWN"])
+    btn_left = first_pos(cfg["GIZLET_GAMEPAD_LEFT"])
+    btn_right = first_pos(cfg["GIZLET_GAMEPAD_RIGHT"])
 
     emit_cfg(autoconfig, "input_driver", "udev")
-    emit_cfg(autoconfig, "input_device", "r36s_Gamepad")
-    emit_cfg(autoconfig, "input_device_display_name", "R36S")
-    emit_cfg(autoconfig, "input_vendor_id", "1")
-    emit_cfg(autoconfig, "input_product_id", "4488")
-    emit_btn(autoconfig, "input_b_btn", btn_b)
-    emit_btn(autoconfig, "input_a_btn", btn_a)
-    emit_btn(autoconfig, "input_x_btn", btn_x)
-    emit_btn(autoconfig, "input_y_btn", btn_y)
-    emit_btn(autoconfig, "input_l_btn", btn_l1)
-    emit_btn(autoconfig, "input_r_btn", btn_r1)
-    emit_btn(autoconfig, "input_l2_btn", btn_l2)
-    emit_btn(autoconfig, "input_r2_btn", btn_r2)
-    emit_btn(autoconfig, "input_select_btn", btn_select)
-    emit_btn(autoconfig, "input_start_btn", btn_start)
-    emit_btn(autoconfig, "input_l3_btn", btn_l3)
-    emit_btn(autoconfig, "input_r3_btn", btn_r3)
-    emit_btn(autoconfig, "input_up_btn", btn_up)
-    emit_btn(autoconfig, "input_down_btn", btn_down)
-    emit_btn(autoconfig, "input_left_btn", btn_left)
-    emit_btn(autoconfig, "input_right_btn", btn_right)
+    emit_cfg(autoconfig, "input_device", "Microsoft X-Box 360 pad")
+    emit_cfg(autoconfig, "input_device_display_name", "Xbox 360 Controller")
+    emit_cfg(autoconfig, "input_vendor_id", "1118")
+    emit_cfg(autoconfig, "input_product_id", "654")
+    emit_bind(autoconfig, "input_b", btn_b)
+    emit_bind(autoconfig, "input_a", btn_a)
+    emit_bind(autoconfig, "input_x", btn_x)
+    emit_bind(autoconfig, "input_y", btn_y)
+    emit_bind(autoconfig, "input_l", btn_l1)
+    emit_bind(autoconfig, "input_r", btn_r1)
+    emit_bind(autoconfig, "input_l2", btn_l2)
+    emit_bind(autoconfig, "input_r2", btn_r2)
+    emit_bind(autoconfig, "input_select", btn_select)
+    emit_bind(autoconfig, "input_start", btn_start)
+    emit_bind(autoconfig, "input_l3", btn_l3)
+    emit_bind(autoconfig, "input_r3", btn_r3)
+    emit_bind(autoconfig, "input_up", btn_up)
+    emit_bind(autoconfig, "input_down", btn_down)
+    emit_bind(autoconfig, "input_left", btn_left)
+    emit_bind(autoconfig, "input_right", btn_right)
     emit_cfg(autoconfig, "input_l_x_plus_axis", "+0")
     emit_cfg(autoconfig, "input_l_x_minus_axis", "-0")
     emit_cfg(autoconfig, "input_l_y_plus_axis", "+1")
     emit_cfg(autoconfig, "input_l_y_minus_axis", "-1")
-    emit_cfg(autoconfig, "input_r_x_plus_axis", "+2")
-    emit_cfg(autoconfig, "input_r_x_minus_axis", "-2")
-    emit_cfg(autoconfig, "input_r_y_plus_axis", "+3")
-    emit_cfg(autoconfig, "input_r_y_minus_axis", "-3")
+    emit_cfg(autoconfig, "input_r_x_plus_axis", "+3")
+    emit_cfg(autoconfig, "input_r_x_minus_axis", "-3")
+    emit_cfg(autoconfig, "input_r_y_plus_axis", "+4")
+    emit_cfg(autoconfig, "input_r_y_minus_axis", "-4")
     if (btn_select != "") {
-        emit_btn(autoconfig, "input_enable_hotkey_btn", btn_select)
-        emit_btn(autoconfig, "input_menu_toggle_btn", btn_x)
-        emit_btn(autoconfig, "input_load_state_btn", btn_l1)
-        emit_btn(autoconfig, "input_save_state_btn", btn_r1)
-        emit_btn(autoconfig, "input_toggle_fast_forward_btn", btn_r2)
+        emit_bind(autoconfig, "input_enable_hotkey", btn_select)
+        emit_bind(autoconfig, "input_menu_toggle", btn_x)
+        emit_bind(autoconfig, "input_load_state", btn_l1)
+        emit_bind(autoconfig, "input_save_state", btn_r1)
+        emit_bind(autoconfig, "input_toggle_fast_forward", btn_r2)
     }
 
     if (close(autoconfig) != 0) {
@@ -336,4 +337,4 @@ END {
 }
 '
 
-chmod 0600 "$out_dir/launch.cfg" "$out_dir/autoconfig/r36s_Gamepad.cfg"
+chmod 0600 "$out_dir/launch.cfg" "$out_dir/autoconfig/Microsoft X-Box 360 pad.cfg"
