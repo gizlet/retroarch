@@ -109,7 +109,7 @@ check '/dev/null works' sh -c 'echo > /dev/null'
 check '/tmp is writable' touch /tmp/probe
 check 'HOME is the save folder' [ "$HOME" = /save ]
 check 'launch.cfg opens /run/games' grep -Fqx 'rgui_browser_directory = "/run/games"' /run/retroarch/launch.cfg
-check 'the gamepad autoconfig is there' [ -f /run/retroarch/autoconfig/r36s_Gamepad.cfg ]
+check 'the gamepad autoconfig is there' [ -f '/run/retroarch/autoconfig/Microsoft X-Box 360 pad.cfg' ]
 check 'the save folder is writable' touch /save/written
 touch /save/ready
 
